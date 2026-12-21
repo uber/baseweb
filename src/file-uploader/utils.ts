@@ -19,8 +19,14 @@ export const formatBytes = (bytes: number): string => {
   if (bytes === 0) return '0 bytes';
   const k = 1000;
   const sizes = ['bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  let i = Math.min(Math.max(Math.floor(Math.log(bytes) / Math.log(k)), 0), sizes.length - 1);
+  let value = parseFloat((bytes / Math.pow(k, i)).toFixed(2));
+  // 999,999 bytes is 999.999 KB, which rounds to 1000 KB: show it as 1 MB instead
+  if (value >= k && i < sizes.length - 1) {
+    i += 1;
+    value = parseFloat((bytes / Math.pow(k, i)).toFixed(2));
+  }
+  return value + ' ' + sizes[i];
 };
 
 export const handleAriaLiveUpdates = (
