@@ -218,42 +218,24 @@ class TimePicker<T = Date> extends React.Component<TimePickerProps<T>, TimePicke
       return { start: 0, end: DAY };
     }
 
-    let { minTime: min, maxTime: max, ignoreMinMaxDateComponent } = this.props;
+    const { minTime: min, maxTime: max, ignoreMinMaxDateComponent, adapter } = this.props;
     const dayStart = this.setTime(this.props.value, 0, 0, 0);
     const dayEnd = this.setTime(this.props.value, 24, 0, 0);
 
-    if (!min || (this.props.adapter.isBefore(min, dayStart) && !ignoreMinMaxDateComponent)) {
-      min = dayStart;
-    } else {
-      min = this.setTime(
-        this.props.value,
-        this.props.adapter.getHours(min),
-        this.props.adapter.getMinutes(min),
-        this.props.adapter.getSeconds(min)
-      );
+    // Read the time of day from the clock instead of measuring the time elapsed since midnight.
+    // The two differ on days when daylight saving time starts or ends.
+    let start = 0;
+    if (min && (ignoreMinMaxDateComponent || !adapter.isBefore(min, dayStart))) {
+      start = this.dateHelpers.dateToSeconds(min);
     }
 
-    if (!max || (this.props.adapter.isAfter(max, dayEnd) && !ignoreMinMaxDateComponent)) {
-      max = dayEnd;
-    } else {
-      max = this.setTime(
-        this.props.value,
-        this.props.adapter.getHours(max),
-        this.props.adapter.getMinutes(max),
-        // maxTime (if provided) should be inclusive, so add an extra second here
-        this.props.adapter.getSeconds(max) + 1
-      );
+    let end = DAY;
+    if (max && (ignoreMinMaxDateComponent || !adapter.isAfter(max, dayEnd))) {
+      // maxTime (if provided) should be inclusive, so add an extra second here
+      end = this.dateHelpers.dateToSeconds(max) + 1;
     }
 
-    const minDate = this.props.adapter.toJsDate(min);
-    const maxDate = this.props.adapter.toJsDate(max);
-    const midnightDate = this.props.adapter.toJsDate(dayStart);
-    return {
-      // @ts-expect-error todo(flow->ts)
-      start: (minDate - midnightDate) / 1000,
-      // @ts-expect-error todo(flow->ts)
-      end: (maxDate - midnightDate) / 1000,
-    };
+    return { start, end };
   };
 
   buildSteps = () => {
